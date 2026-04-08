@@ -3,14 +3,26 @@ import ExchangeForm  from "./components/ExchangeForm";
 import FindMatch     from "./components/FindMatch";
 import MatchingTab   from "./components/MatchingTab";
 import "./App.css";
+
 function App() {
   const [activeTab, setActiveTab] = useState("post");
+  const [isDark, setIsDark] = useState(() => {
+    try {
+      return localStorage.getItem("vit_theme") === "dark";
+    } catch { return false; }
+  });
   const [myRequest, setMyRequest] = useState(() => {
     try {
       const saved = sessionStorage.getItem("vit_my_request");
       return saved ? JSON.parse(saved) : null;
     } catch { return null; }
   });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    try { localStorage.setItem("vit_theme", isDark ? "dark" : "light"); } catch {}
+  }, [isDark]);
+
   useEffect(() => {
     if (myRequest) {
       sessionStorage.setItem("vit_my_request", JSON.stringify(myRequest));
@@ -18,6 +30,7 @@ function App() {
       sessionStorage.removeItem("vit_my_request");
     }
   }, [myRequest]);
+
   const handleSubmitted = (request) => {
     setMyRequest(request);
     setActiveTab("matching");
@@ -26,20 +39,43 @@ function App() {
     setMyRequest(null);
     setActiveTab("post");
   };
+
   const tabs = [
     { id: "post",     icon: "📝", label: "Post Request"      },
     { id: "find",     icon: "🔍", label: "Find Match"        },
     { id: "matching", icon: "🎯", label: "Matching Requests", badge: !!myRequest },
   ];
+
   return (
     <div className="app-wrapper">
       <div className="app-container">
-        {/* Header */}
-        <header className="app-header">
+        <header className="app-header" style={{ position: "relative" }}>
+          {/* Dark / Light toggle — pinned to top-right */}
+          <div className="theme-toggle-wrap" style={{
+            position: "absolute",
+            top: "16px",
+            right: "0",
+            margin: 0,
+          }}>
+            <span className="theme-toggle-icon">{isDark ? "🌙" : "☀️"}</span>
+            <label className="theme-toggle-switch" aria-label="Toggle dark mode">
+              <input
+                type="checkbox"
+                checked={isDark}
+                onChange={() => setIsDark((v) => !v)}
+              />
+              <span className="toggle-track">
+                <span className="toggle-thumb" />
+              </span>
+            </label>
+            <span className="theme-toggle-icon">{isDark ? "Dark" : "Light"}</span>
+          </div>
+
           <span className="app-logo">📋</span>
-          <h1 className="app-title">FFCS Swap & Review</h1>
+          <h1 className="app-title">FFCS Swap &amp; Review</h1>
           <p className="app-subtitle">Smart slot matching · No more WhatsApp spam</p>
         </header>
+
         <nav className="tab-nav">
           {tabs.map((tab) => (
             <button
@@ -55,13 +91,14 @@ function App() {
             </button>
           ))}
         </nav>
+
         <main>
           <div style={{ display: activeTab === "post"     ? "block" : "none" }}>
             <div className="single-col-layout">
               <ExchangeForm onSubmitted={handleSubmitted} />
             </div>
           </div>
-          <br></br>
+          <br />
           <div style={{ display: activeTab === "find"     ? "block" : "none" }}>
             <div className="single-col-layout">
               <FindMatch />
@@ -77,4 +114,5 @@ function App() {
     </div>
   );
 }
+
 export default App;
